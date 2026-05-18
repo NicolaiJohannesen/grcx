@@ -140,11 +140,6 @@ def test_backfill_titles_creates_backup_before_rewrite(monkeypatch, tmp_audit_di
 
 # ── Section 6: PII – hardcoded email recipient (SECURITY_REVIEW #8) ──────────
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="notify_signup hardcodes 'neil.lowden@gmail.com' as the To address; "
-           "fix should read it from the GRCX_NOTIFY_TO environment variable.",
-)
 def test_notify_signup_recipient_from_env_var(monkeypatch):
     """notify_signup should read the notification recipient from the GRCX_NOTIFY_TO
     env var rather than a hardcoded literal."""

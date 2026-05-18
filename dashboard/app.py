@@ -76,7 +76,15 @@ def load_user(user_id):
     return None
 
 def notify_signup(name, email, company):
-    """Send signup notification to founder."""
+    """Send signup notification email to the recipient configured in GRCX_NOTIFY_TO.
+
+    Returns silently if GRCX_NOTIFY_TO is not set — notifications are optional.
+    """
+    recipient = os.environ.get("GRCX_NOTIFY_TO", "").strip()
+    if not recipient:
+        # Not configured — silent no-op so production doesn't crash if the
+        # notification recipient hasn't been provisioned yet.
+        return
     try:
         msg = MIMEText(
             f"New GRCX signup:\n\n"
@@ -86,7 +94,7 @@ def notify_signup(name, email, company):
         )
         msg["Subject"] = f"New GRCX signup: {name} ({company})"
         msg["From"] = os.environ.get("GRCX_SMTP_USER", "notifications@grcx.dev")
-        msg["To"] = "neil.lowden@gmail.com"
+        msg["To"] = recipient
 
         with smtplib.SMTP(os.environ.get("GRCX_SMTP_HOST", "mail.grcx.dev"), 587) as s:
             s.starttls()

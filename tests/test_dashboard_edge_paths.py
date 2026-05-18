@@ -118,6 +118,7 @@ def test_notify_signup_smtp_success(monkeypatch, tmp_path, tmp_audit_dir):
     """notify_signup calls SMTP with starttls, login, and send_message."""
     import dashboard.app as app_module
 
+    monkeypatch.setenv("GRCX_NOTIFY_TO", "ops@example.com")
     smtp_calls = []
 
     class FakeSMTP:
@@ -160,6 +161,8 @@ def test_notify_signup_smtp_success(monkeypatch, tmp_path, tmp_audit_dir):
 def test_notify_signup_smtp_failure_swallowed(monkeypatch, tmp_path, tmp_audit_dir):
     """notify_signup swallows SMTP errors and does not re-raise."""
     import dashboard.app as app_module
+
+    monkeypatch.setenv("GRCX_NOTIFY_TO", "ops@example.com")
 
     class BrokenSMTP:
         def __init__(self, host, port):
