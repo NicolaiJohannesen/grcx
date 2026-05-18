@@ -13,25 +13,22 @@ import pytest
 # AuditLog chain-breaking when two instances share the same file
 # ---------------------------------------------------------------------------
 
-def test_two_audit_logs_writing_to_same_file_chain_breaks_predictably(tmp_audit_dir):
-    """DOCUMENTS that AuditLog is NOT process-safe — concurrent writers WILL corrupt the chain. Production use must serialise via a single process."""
+def test_two_audit_logs_writing_to_same_file_produces_valid_chain(tmp_audit_dir):
+    """Two AuditLog instances writing to the same log dir must produce a valid
+    chain — file locking inside write() serialises the appends.
+    """
     from grcx.audit.log import AuditLog
 
     log_a = AuditLog(log_dir=str(tmp_audit_dir))
     log_b = AuditLog(log_dir=str(tmp_audit_dir))
 
-    # A writes first; both B and A still have _last_hash == "genesis" at init time.
     log_a.write(event_type="test", summary="entry from A")
-    # B writes with its stale _last_hash ("genesis"), creating a broken link.
     log_b.write(event_type="test", summary="entry from B")
-    # A writes again — its chain is internally consistent from its perspective
-    # but the file now has a B entry interleaved.
     log_a.write(event_type="test", summary="second entry from A")
 
-    # Verifying from either instance must detect the broken chain.
     valid, errors = log_a.verify()
-    assert not valid, "expected chain to be broken with two concurrent AuditLog instances"
-    assert len(errors) >= 1, f"expected at least one error, got: {errors}"
+    assert valid, f"chain unexpectedly invalid: {errors}"
+    assert errors == []
 
 
 # ---------------------------------------------------------------------------

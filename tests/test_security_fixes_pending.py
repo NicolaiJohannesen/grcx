@@ -533,7 +533,6 @@ def test_audit_log_sign_parameter_either_works_or_removed(tmp_audit_dir):
 # Section 7: Process-safety lock (finding #2 in TEST_REPORT, security-relevant)
 # ===========================================================================
 
-@pytest.mark.xfail(strict=True, reason="Pending fix: two AuditLog instances on the same directory break the hash chain — writes must be serialised or the second writer must be blocked")
 def test_second_audit_log_writer_blocked_or_serialised(tmp_audit_dir):
     """
     After the fix, exactly ONE of these must be true when two AuditLog

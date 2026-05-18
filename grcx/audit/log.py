@@ -1,11 +1,18 @@
 # Copyright (c) 2026 Neil Lowden | GRCX | MIT License
 import json
 import hashlib
+import os
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional, Any
 from rich.console import Console
+
+try:
+    import fcntl  # POSIX file locking — used to serialise concurrent writers
+    _HAS_FCNTL = True
+except ImportError:  # pragma: no cover - Windows fallback
+    _HAS_FCNTL = False
 
 console = Console()
 
@@ -69,15 +76,28 @@ class AuditLog:
             "jurisdiction": jurisdiction,
             "source": source,
             "detail": detail or {},
-            "prev_hash": self._last_hash,
         }
 
-        entry["entry_hash"] = self._hash_entry(entry)
-
+        # Serialise concurrent writers via an exclusive file lock. Inside the
+        # lock we re-read _last_hash from disk so the new entry chains off
+        # whatever the most recent on-disk entry actually is — even if another
+        # writer appended since this AuditLog instance was constructed. This
+        # makes the log safe under multiple AuditLog instances and across
+        # processes (e.g. `grcx watch` running alongside `grcx backfill-titles`).
         with open(self.log_path, "a") as f:
-            f.write(json.dumps(entry) + "\n")
-
-        self._last_hash = entry["entry_hash"]
+            if _HAS_FCNTL:
+                fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+            try:
+                self._last_hash = self._compute_last_hash()
+                entry["prev_hash"] = self._last_hash
+                entry["entry_hash"] = self._hash_entry(entry)
+                f.write(json.dumps(entry) + "\n")
+                f.flush()
+                os.fsync(f.fileno())
+                self._last_hash = entry["entry_hash"]
+            finally:
+                if _HAS_FCNTL:
+                    fcntl.flock(f.fileno(), fcntl.LOCK_UN)
 
         severity_colour = {
             "info": "green",
