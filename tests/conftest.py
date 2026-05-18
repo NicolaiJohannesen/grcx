@@ -21,6 +21,36 @@ import pytest
 FIXTURE_DIR = Path(__file__).parent / "fixtures"
 
 
+# ─── rate-limiter management for dashboard tests ──────────────────────
+#
+# Rate limiting is enabled in production. For tests, most don't care about it
+# and would flake if many tests share the same client IP. This autouse fixture:
+# 1. Disables rate limiting by default for every test.
+# 2. Resets the limiter storage after each test so the rate-limit-specific
+#    tests (which re-enable it inside the test body) start from zero.
+
+@pytest.fixture(autouse=True)
+def _rate_limit_test_isolation():
+    import sys
+    mod = sys.modules.get("dashboard.app")
+    if mod and hasattr(mod, "limiter"):
+        mod.app.config["RATELIMIT_ENABLED"] = False
+        try:
+            mod.limiter.reset()
+        except Exception:
+            pass
+    yield
+    # Re-reset after the test so rate-limit-specific tests (which re-enable
+    # inside the test body) don't leak state to the next test.
+    mod = sys.modules.get("dashboard.app")
+    if mod and hasattr(mod, "limiter"):
+        try:
+            mod.limiter.reset()
+        except Exception:
+            pass
+        mod.app.config["RATELIMIT_ENABLED"] = False
+
+
 # ─── filesystem ────────────────────────────────────────────────────────
 
 @pytest.fixture

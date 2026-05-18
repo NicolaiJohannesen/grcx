@@ -9,11 +9,22 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from flask import Flask, redirect, render_template, request, url_for
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "grcx-change-me-in-production")
+
+# Rate limiting: per-IP, in-memory storage. Default no global limit; routes
+# opt-in via @limiter.limit decorators. Tests disable via app.config below.
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    default_limits=[],
+    storage_uri="memory://",
+)
 
 LOG_PATH = Path(__file__).parent.parent / "grcx-audit" / "grcx.log.jsonl"
 DB_PATH = Path(os.environ.get("GRCX_DB_PATH", Path(__file__).parent.parent / "grcx-audit" / "users.db"))
@@ -101,6 +112,7 @@ def notify_signup(name, email, company):
 # ── Auth routes ─────────────────────────────────────────────
 
 @app.route("/sign-up", methods=["GET", "POST"])
+@limiter.limit("3 per hour", methods=["POST"])
 def sign_up():
     if current_user.is_authenticated:
         return redirect(url_for("dashboard"))
@@ -140,6 +152,7 @@ def sign_up():
 
 
 @app.route("/sign-in", methods=["GET", "POST"])
+@limiter.limit("5 per minute", methods=["POST"])
 def sign_in():
     if current_user.is_authenticated:
         return redirect(url_for("dashboard"))

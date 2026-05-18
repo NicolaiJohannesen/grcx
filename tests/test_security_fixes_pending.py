@@ -353,15 +353,15 @@ def test_fetch_page_title_allows_known_regulator(monkeypatch):
 # Section 4: Rate limiting (finding #4)
 # ===========================================================================
 
-@pytest.mark.xfail(strict=True, reason="Pending fix: #4 No rate limiting on /sign-in — 6th attempt should return 429")
 def test_signin_rate_limited_after_5_attempts(csrf_disabled_app_client):
     """
-    After the fix: the 6th POST to /sign-in (regardless of credentials) within
-    a short window must return HTTP 429 Too Many Requests.
-
-    Today: all requests succeed (return 200 with invalid-credentials error),
-    because flask-limiter is not installed or configured.
+    The 6th POST to /sign-in (regardless of credentials) within a short
+    window must return HTTP 429 Too Many Requests.
     """
+    import dashboard.app as app_module
+    app_module.app.config["RATELIMIT_ENABLED"] = True
+    app_module.limiter.reset()
+
     client = csrf_disabled_app_client
     data = {"email": "bruteforce@corp.com", "password": "wrong"}
 
@@ -379,14 +379,15 @@ def test_signin_rate_limited_after_5_attempts(csrf_disabled_app_client):
     )
 
 
-@pytest.mark.xfail(strict=True, reason="Pending fix: #4 No rate limiting on /sign-up — 4th attempt should return 429")
 def test_signup_rate_limited_after_3_attempts(csrf_disabled_app_client):
     """
-    After the fix: the 4th POST to /sign-up within a short window must return
-    HTTP 429 Too Many Requests.
-
-    Today: all requests proceed normally; no rate limit exists.
+    The 4th POST to /sign-up within a short window must return HTTP 429 Too
+    Many Requests.
     """
+    import dashboard.app as app_module
+    app_module.app.config["RATELIMIT_ENABLED"] = True
+    app_module.limiter.reset()
+
     client = csrf_disabled_app_client
 
     for attempt in range(3):
