@@ -112,6 +112,8 @@ def backfill_titles(log_dir, dry_run):
     """Fix existing log entries where the publication title is a bare URL."""
     import hashlib
     import json
+    import shutil
+    from datetime import datetime, timezone
     from pathlib import Path
     from grcx.sentinel.regulatory.imap_email import fetch_page_title
 
@@ -119,6 +121,17 @@ def backfill_titles(log_dir, dry_run):
     if not log_path.exists():
         console.print(f"[red]Log file not found: {log_path}[/red]")
         return
+
+    # Refuse to run if a watcher is holding the lock — concurrent rewrite
+    # would corrupt the chain.
+    lock_path = Path(log_dir) / ".lock"
+    if lock_path.exists() and not dry_run:
+        console.print(
+            f"[red]Lockfile present at {lock_path} — another GRCX process is using "
+            f"this audit directory. Refusing to rewrite the log. Stop the watcher "
+            f"and remove the lockfile if it is stale.[/red]"
+        )
+        raise click.Abort()
 
     lines = log_path.read_text().strip().splitlines()
     entries = []
@@ -196,6 +209,14 @@ def backfill_titles(log_dir, dry_run):
         entry["prev_hash"] = prev_hash
         entry["entry_hash"] = _hash_entry(entry)
         prev_hash = entry["entry_hash"]
+
+    # Take a timestamped backup before overwriting so a crash mid-write or an
+    # unexpected outcome can be rolled back manually.
+    backup_path = log_path.with_name(
+        f"{log_path.name}.backup-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+    )
+    shutil.copy2(log_path, backup_path)
+    console.print(f"[dim]Backup saved to {backup_path.name}[/dim]")
 
     log_path.write_text("\n".join(json.dumps(e) for e in entries) + "\n")
 

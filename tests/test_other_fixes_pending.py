@@ -102,11 +102,6 @@ def test_link_extractor_flushes_unclosed_anchor():
 
 # ── Section 5: backfill creates backup (SECURITY_REVIEW #10) ─────────────────
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="backfill-titles rewrites grcx.log.jsonl in-place with no backup; "
-           "fix should create a timestamped backup before overwriting.",
-)
 def test_backfill_titles_creates_backup_before_rewrite(monkeypatch, tmp_audit_dir):
     """backfill-titles should write a timestamped backup of grcx.log.jsonl
     before performing any in-place rewrite."""
@@ -187,11 +182,6 @@ def test_notify_signup_recipient_from_env_var(monkeypatch):
 
 # ── Section 7: backfill refuses when lockfile present (SECURITY_REVIEW #10) ──
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="backfill-titles does not implement a lockfile check; "
-           "fix should detect .lock and exit nonzero with an informative message.",
-)
 def test_backfill_titles_refuses_if_lockfile_present(tmp_audit_dir):
     """backfill-titles should refuse to proceed and exit nonzero when a .lock
     file exists in the audit directory (indicating a concurrent grcx watch run)."""
