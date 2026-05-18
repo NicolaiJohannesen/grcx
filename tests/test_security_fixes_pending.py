@@ -152,7 +152,6 @@ def _make_httpx_mock(monkeypatch, html="<title>Test Page</title>"):
     return _fake_get
 
 
-@pytest.mark.xfail(strict=True, reason="Pending fix: #3 SSRF via fetch_page_title — AWS metadata URL 169.254.169.254 should be blocked")
 def test_fetch_page_title_blocks_aws_metadata(monkeypatch):
     """
     After the fix: fetch_page_title must return None (or raise a security
@@ -189,7 +188,6 @@ def test_fetch_page_title_blocks_aws_metadata(monkeypatch):
     )
 
 
-@pytest.mark.xfail(strict=True, reason="Pending fix: #3 SSRF via fetch_page_title — localhost URL should be blocked")
 def test_fetch_page_title_blocks_localhost(monkeypatch):
     """
     After the fix: fetch_page_title must return None for localhost URLs and
@@ -220,7 +218,6 @@ def test_fetch_page_title_blocks_localhost(monkeypatch):
     )
 
 
-@pytest.mark.xfail(strict=True, reason="Pending fix: #3 SSRF via fetch_page_title — private 192.168.x.x URL should be blocked")
 def test_fetch_page_title_blocks_private_192_168(monkeypatch):
     """
     After the fix: fetch_page_title must return None for private RFC-1918
@@ -251,7 +248,6 @@ def test_fetch_page_title_blocks_private_192_168(monkeypatch):
     )
 
 
-@pytest.mark.xfail(strict=True, reason="Pending fix: #3 SSRF via fetch_page_title — link-local 169.254.x.x URL should be blocked")
 def test_fetch_page_title_blocks_link_local(monkeypatch):
     """
     After the fix: fetch_page_title must return None for any 169.254.0.0/16
@@ -282,7 +278,6 @@ def test_fetch_page_title_blocks_link_local(monkeypatch):
     )
 
 
-@pytest.mark.xfail(strict=True, reason="Pending fix: #3 SSRF via fetch_page_title — file:// scheme should be blocked before httpx call")
 def test_fetch_page_title_blocks_file_scheme(monkeypatch):
     """
     After the fix: fetch_page_title must return None for file:// URIs and must

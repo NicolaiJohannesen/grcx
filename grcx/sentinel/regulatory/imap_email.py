@@ -27,6 +27,40 @@ def _title_from_slug(url: str) -> Optional[str]:
     return slug.replace("-", " ").replace("_", " ").title() or None
 
 
+def _is_safe_external_url(url: str) -> bool:
+    """Return True iff url is http(s) to a non-private, non-loopback host.
+
+    SSRF defence-in-depth: regulator emails and audit-log entries can contain
+    URLs that resolve to internal services (AWS instance metadata at
+    169.254.169.254, localhost admin endpoints, internal corp IPs). Refuse
+    them before making the outbound request.
+    """
+    import ipaddress
+    import socket
+    from urllib.parse import urlparse
+
+    try:
+        parsed = urlparse(url)
+    except Exception:
+        return False
+    if parsed.scheme not in ("http", "https"):
+        return False
+    if not parsed.hostname:
+        return False
+    try:
+        ip = ipaddress.ip_address(socket.gethostbyname(parsed.hostname))
+    except (socket.gaierror, ValueError, OSError):
+        return False
+    return not (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_reserved
+        or ip.is_multicast
+        or ip.is_unspecified
+    )
+
+
 def fetch_page_title(url: str) -> Optional[str]:
     """Fetch a URL and extract its human-readable title.
 
@@ -35,7 +69,12 @@ def fetch_page_title(url: str) -> Optional[str]:
       2. Plain <h1> text
       3. <title> tag with trailing site-name suffix stripped
       4. Slug extracted from URL path (fallback when page is unreachable)
+
+    Refuses to fetch URLs that resolve to private/loopback/link-local IPs
+    or use a non-http(s) scheme (SSRF protection).
     """
+    if not _is_safe_external_url(url):
+        return None  # SSRF target — refuse before any outbound request
     try:
         r = httpx.get(url, timeout=httpx.Timeout(10.0), follow_redirects=True, headers=HEADERS)
         r.raise_for_status()
