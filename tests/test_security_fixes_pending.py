@@ -68,22 +68,32 @@ def csrf_disabled_app_client(monkeypatch, tmp_path, tmp_audit_dir):
 # Section 1: FLASK_SECRET_KEY fail-closed (finding #1)
 # ===========================================================================
 
-@pytest.mark.xfail(strict=True, reason="Pending fix: #1 Default Flask SECRET_KEY enables session forgery — app should raise RuntimeError if FLASK_SECRET_KEY is not set")
-def test_dashboard_refuses_to_load_without_secret_key(monkeypatch):
+def test_dashboard_refuses_to_load_without_secret_key():
     """
-    After the fix: importing/reloading dashboard.app without FLASK_SECRET_KEY in
-    the environment must raise RuntimeError (fail-closed).
+    Importing dashboard.app without FLASK_SECRET_KEY in the environment must
+    raise RuntimeError (fail-closed).
 
-    Today: the module falls back to a known-public default string and starts
-    normally, which means any attacker who read the source can forge sessions.
+    Run in a fresh subprocess so a failed import in the parent's module state
+    cannot pollute other tests in the same suite run.
     """
-    # Remove the env var so the module sees no secret key
-    monkeypatch.delenv("FLASK_SECRET_KEY", raising=False)
+    import subprocess
+    import sys
 
-    import dashboard.app as app_module
+    env = {k: v for k, v in os.environ.items() if k != "FLASK_SECRET_KEY"}
+    result = subprocess.run(
+        [sys.executable, "-c", "import dashboard.app"],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
 
-    with pytest.raises((RuntimeError, SystemExit)):
-        importlib.reload(app_module)
+    assert result.returncode != 0, (
+        f"Expected import to fail without FLASK_SECRET_KEY but exit was 0. "
+        f"stdout={result.stdout!r} stderr={result.stderr!r}"
+    )
+    assert "FLASK_SECRET_KEY" in result.stderr, (
+        f"Expected error message to mention FLASK_SECRET_KEY; got: {result.stderr!r}"
+    )
 
 
 # ===========================================================================

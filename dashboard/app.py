@@ -13,7 +13,16 @@ from flask_login import LoginManager, UserMixin, login_user, logout_user, login_
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", "grcx-change-me-in-production")
+
+# Fail closed: FLASK_SECRET_KEY must be set explicitly. Falling back to a
+# public default string would let anyone who reads the source forge sessions.
+_secret = os.environ.get("FLASK_SECRET_KEY")
+if not _secret:
+    raise RuntimeError(
+        "FLASK_SECRET_KEY environment variable is required. "
+        "Generate one with `python -c 'import secrets; print(secrets.token_hex(32))'`."
+    )
+app.secret_key = _secret
 
 LOG_PATH = Path(__file__).parent.parent / "grcx-audit" / "grcx.log.jsonl"
 DB_PATH = Path(os.environ.get("GRCX_DB_PATH", Path(__file__).parent.parent / "grcx-audit" / "users.db"))

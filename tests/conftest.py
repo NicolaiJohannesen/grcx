@@ -1,5 +1,10 @@
 # Shared pytest fixtures for the GRCX test suite.
 #
+# Set a test FLASK_SECRET_KEY before any test imports dashboard.app — the
+# production module now fails closed if this env var is missing.
+import os
+os.environ.setdefault("FLASK_SECRET_KEY", "test-secret-key-deterministic-for-tests")
+#
 # Naming contract used across the suite:
 #   tmp_audit_dir       -> Path to a fresh per-test audit directory
 #   audit_log           -> AuditLog instance pointing at tmp_audit_dir
