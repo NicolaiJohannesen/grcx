@@ -46,10 +46,6 @@ def _valid_json(**overrides):
 # ─── Section 1: has_implications must be required (finding #1) ─────────────────
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Pending fix: TEST_REPORT finding #1: Resolver silently drops findings on missing has_implications",
-)
 def test_missing_has_implications_raises_or_logs_error(
     tmp_audit_dir, audit_log, make_item, patch_anthropic
 ):
@@ -92,10 +88,6 @@ def test_missing_has_implications_raises_or_logs_error(
 # ─── Section 2: control-ID validation (finding #4) ────────────────────────────
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Pending fix: TEST_REPORT finding #4: No control-ID validation — hallucinated IDs flow into audit log",
-)
 def test_hallucinated_control_ids_filtered_out(
     tmp_audit_dir, audit_log, make_item, patch_anthropic
 ):
@@ -120,10 +112,6 @@ def test_hallucinated_control_ids_filtered_out(
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Pending fix: TEST_REPORT finding #4: No control-ID validation — hallucinated IDs flow into audit log",
-)
 def test_all_hallucinated_controls_logged_as_warning(
     tmp_audit_dir, audit_log, make_item, patch_anthropic
 ):
@@ -176,10 +164,6 @@ def test_all_hallucinated_controls_logged_as_warning(
 # ─── Section 3: affected_controls type coercion (finding #5) ──────────────────
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Pending fix: TEST_REPORT finding #5: affected_controls accepted as string instead of list",
-)
 def test_affected_controls_string_coerced_to_list(
     tmp_audit_dir, audit_log, make_item, patch_anthropic
 ):
@@ -213,10 +197,6 @@ def test_affected_controls_string_coerced_to_list(
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Pending fix: TEST_REPORT finding #5: affected_controls accepted as string instead of list",
-)
 def test_affected_controls_none_becomes_empty_list(
     tmp_audit_dir, audit_log, make_item, patch_anthropic
 ):
@@ -253,10 +233,6 @@ def test_affected_controls_none_becomes_empty_list(
 # ─── Section 4: tolerant JSON extraction (finding #3) ─────────────────────────
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Pending fix: TEST_REPORT finding #3: Brittle JSON parsing — leading prose drops the finding",
-)
 def test_extracts_json_with_leading_prose(
     tmp_audit_dir, audit_log, make_item, patch_anthropic
 ):
@@ -285,10 +261,6 @@ def test_extracts_json_with_leading_prose(
     assert len(assessment_entries) == 1, "Expected resolver.assessment entry to be written."
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Pending fix: TEST_REPORT finding #3: Brittle JSON parsing — trailing prose drops the finding",
-)
 def test_extracts_json_with_trailing_prose(
     tmp_audit_dir, audit_log, make_item, patch_anthropic
 ):
@@ -316,10 +288,6 @@ def test_extracts_json_with_trailing_prose(
     assert len(assessment_entries) == 1, "Expected resolver.assessment entry to be written."
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Pending fix: TEST_REPORT finding #3: Brittle JSON parsing — prose + fenced block drops the finding",
-)
 def test_extracts_json_from_mixed_prose(
     tmp_audit_dir, audit_log, make_item, patch_anthropic
 ):
@@ -349,10 +317,6 @@ def test_extracts_json_from_mixed_prose(
     assert len(assessment_entries) == 1, "Expected resolver.assessment entry to be written."
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Pending fix: TEST_REPORT finding #3: Brittle JSON parsing — extra object after main object",
-)
 def test_extracts_json_handles_extra_object_after(
     tmp_audit_dir, audit_log, make_item, patch_anthropic
 ):
@@ -383,10 +347,6 @@ def test_extracts_json_handles_extra_object_after(
 # ─── Section 5: schema-validation as a layer ──────────────────────────────────
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Pending fix: schema-validation layer — severity outside info/warning/critical enum should be normalised or flagged",
-)
 def test_response_severity_outside_enum_normalised(
     tmp_audit_dir, audit_log, make_item, patch_anthropic
 ):

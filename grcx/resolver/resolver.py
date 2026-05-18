@@ -19,6 +19,90 @@ console = Console()
 
 _FRAMEWORKS_DIR = Path(__file__).parent.parent / "controls" / "frameworks"
 _OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+_VALID_SEVERITIES = {"info", "warning", "critical"}
+
+
+def _extract_json_object(text: str) -> dict:
+    """Extract the first JSON object from arbitrary text.
+
+    Tolerates leading prose ("Here is my analysis: {...}"), trailing prose
+    ("{...} Note: preliminary"), code fences (```json {...} ```), and extra
+    content after the main object. Uses balanced-brace counting; ignores
+    braces inside strings.
+
+    Raises ValueError if no balanced JSON object is found.
+    """
+    start = text.find("{")
+    if start == -1:
+        raise ValueError("No JSON object found in LLM response")
+
+    depth = 0
+    in_string = False
+    escape = False
+    for i in range(start, len(text)):
+        ch = text[i]
+        if escape:
+            escape = False
+            continue
+        if in_string:
+            if ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return json.loads(text[start:i + 1])
+    raise ValueError("Unbalanced JSON object in LLM response")
+
+
+def _normalise_response(data: dict, valid_control_ids: set) -> dict:
+    """Validate and coerce a parsed LLM response.
+
+    - has_implications: REQUIRED. Raises ValueError if absent.
+    - severity:        coerced to one of info/warning/critical; unknown -> 'warning'.
+    - affected_controls: str -> [str]; None -> []; list -> filtered to known IDs.
+    - Other string fields: None -> "".
+
+    valid_control_ids is the set of control IDs declared by the framework
+    being analysed against. Any LLM-returned ID not in this set is dropped
+    as a likely hallucination.
+    """
+    if "has_implications" not in data:
+        raise ValueError(
+            "LLM response missing required field 'has_implications'"
+        )
+
+    severity = data.get("severity", "info")
+    if severity not in _VALID_SEVERITIES:
+        severity = "warning"
+
+    raw_controls = data.get("affected_controls")
+    if raw_controls is None:
+        controls = []
+    elif isinstance(raw_controls, str):
+        controls = [raw_controls]
+    elif isinstance(raw_controls, list):
+        controls = [c for c in raw_controls if isinstance(c, str)]
+    else:
+        controls = []
+    if valid_control_ids:
+        controls = [c for c in controls if c in valid_control_ids]
+
+    return {
+        "has_implications": bool(data["has_implications"]),
+        "severity": severity,
+        "affected_controls": controls,
+        "summary": data.get("summary") or "",
+        "recommended_action": data.get("recommended_action") or "",
+        "rationale": data.get("rationale") or "",
+    }
 
 RESOLVER_PROMPT = """You are GRCX, a compliance operations agent for a regulated financial services firm.
 
@@ -227,21 +311,21 @@ class Resolver:
                     messages=[{"role": "user", "content": prompt}],
                 )
                 raw = message.content[0].text.strip()
-            if raw.startswith("```"):
-                raw = raw.split("```")[1]
-                if raw.startswith("json"):
-                    raw = raw[4:]
-            raw = raw.strip()
-
-            data = json.loads(raw)
+            # Tolerant extraction: handles leading/trailing prose, ```json
+            # fences, extra trailing objects.
+            raw_data = _extract_json_object(raw)
+            # Validate + coerce; filters hallucinated control IDs against the
+            # actual framework definitions.
+            valid_control_ids = {c["id"] for c in framework.get("controls", [])}
+            data = _normalise_response(raw_data, valid_control_ids)
 
             result = ResolverResult(
-                has_implications=data.get("has_implications", False),
-                severity=data.get("severity", "info"),
-                affected_controls=data.get("affected_controls", []),
-                summary=data.get("summary", ""),
-                recommended_action=data.get("recommended_action", ""),
-                rationale=data.get("rationale", ""),
+                has_implications=data["has_implications"],
+                severity=data["severity"],
+                affected_controls=data["affected_controls"],
+                summary=data["summary"],
+                recommended_action=data["recommended_action"],
+                rationale=data["rationale"],
                 raw_item=item,
             )
 
