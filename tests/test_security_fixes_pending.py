@@ -493,7 +493,6 @@ def test_session_cookie_has_samesite_strict_or_lax(csrf_disabled_app_client):
 # Section 6: AuditLog sign parameter cleanup (finding #5)
 # ===========================================================================
 
-@pytest.mark.xfail(strict=True, reason="Pending fix: #5 AuditLog(sign=True) accepted but silently ignored — after fix: either parameter is removed (TypeError) OR entries have a 'signature' field")
 def test_audit_log_sign_parameter_either_works_or_removed(tmp_audit_dir):
     """
     After the fix, exactly ONE of these must be true:

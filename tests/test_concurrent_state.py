@@ -128,7 +128,13 @@ def test_audit_log_resumes_after_in_memory_state_drift(tmp_audit_dir):
 # ---------------------------------------------------------------------------
 
 def test_rss_state_file_survives_corrupt_content_on_reload(tmp_path):
-    """DOCUMENTS that RssSentinel._load_seen raises UnicodeDecodeError on non-UTF-8 state files — crash risk on corrupt/truncated writes. Production code should add error='replace' or a try/except in _load_seen."""
+    """RssSentinel._load_seen must survive a corrupt/truncated state file.
+
+    A mid-write OS crash can leave the seen-fingerprint file with invalid
+    UTF-8 bytes. The sentinel must be constructable in that state and not
+    crash on startup; invalid bytes are silently replaced with the Unicode
+    replacement character.
+    """
     from grcx.sentinel.regulatory.rss import RssSentinel
 
     sentinel = RssSentinel(
@@ -144,15 +150,14 @@ def test_rss_state_file_survives_corrupt_content_on_reload(tmp_path):
     # Simulate a mid-write crash by replacing the file with invalid UTF-8 bytes.
     state_file.write_bytes(b"\x00\x01\xff\xfe\x80invalid\x99")
 
-    # DOCUMENTS the current (broken) behaviour: RssSentinel crashes with
-    # UnicodeDecodeError when the state file contains non-UTF-8 bytes.
-    # A robust implementation would catch this and fall back to an empty set.
-    with pytest.raises(UnicodeDecodeError):
-        RssSentinel(
-            url="https://example.com/feed.rss",
-            jurisdiction="TEST",
-            state_dir=str(tmp_path),
-        )
+    # Must not raise — construction succeeds and _seen is some set (contents may
+    # contain replacement characters but the sentinel is operational).
+    recovered = RssSentinel(
+        url="https://example.com/feed.rss",
+        jurisdiction="TEST",
+        state_dir=str(tmp_path),
+    )
+    assert isinstance(recovered._seen, set)
 
 
 # ---------------------------------------------------------------------------

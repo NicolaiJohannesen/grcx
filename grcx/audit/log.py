@@ -17,10 +17,9 @@ class AuditLog:
     making tampering detectable.
     """
 
-    def __init__(self, log_dir: str = "grcx-audit", sign: bool = False):
+    def __init__(self, log_dir: str = "grcx-audit"):
         self.log_dir = Path(log_dir)
         self.log_dir.mkdir(parents=True, exist_ok=True)
-        self.sign = sign
         self.log_path = self.log_dir / "grcx.log.jsonl"
         self._last_hash = self._compute_last_hash()
 
@@ -133,8 +132,8 @@ class AuditLog:
         return len(errors) == 0, errors
 
     def tail(self, n: int = 10) -> list[dict]:
-        """Return the last n entries."""
-        if not self.log_path.exists():
+        """Return the last n entries. n <= 0 returns an empty list."""
+        if n <= 0 or not self.log_path.exists():
             return []
         lines = self.log_path.read_text().strip().splitlines()
         return [json.loads(l) for l in lines[-n:]]

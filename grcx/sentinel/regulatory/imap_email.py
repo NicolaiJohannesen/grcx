@@ -71,25 +71,38 @@ class _LinkExtractor(HTMLParser):
         self._current_href: Optional[str] = None
         self._current_text: list[str] = []
 
+    def _flush(self):
+        if self._current_href:
+            text = "".join(self._current_text).strip()
+            if text:
+                self.links.append((text, self._current_href))
+        self._current_href = None
+        self._current_text = []
+
     def handle_starttag(self, tag: str, attrs):
         if tag == "a":
             href = dict(attrs).get("href", "")
             # Skip mailto, anchors, and tracker redirects with no real URL
             if href and href.startswith("http"):
+                # Flush any prior unclosed anchor before starting a new one
+                self._flush()
                 self._current_href = href
                 self._current_text = []
 
     def handle_endtag(self, tag: str):
-        if tag == "a" and self._current_href:
-            text = "".join(self._current_text).strip()
-            if text:
-                self.links.append((text, self._current_href))
-            self._current_href = None
-            self._current_text = []
+        if tag == "a":
+            self._flush()
 
     def handle_data(self, data: str):
         if self._current_href is not None:
             self._current_text.append(data)
+
+    def close(self):
+        # Flush any trailing unclosed anchor when parsing ends so truncated
+        # HTML (e.g. an email body cut mid-anchor) doesn't silently drop the
+        # most important link.
+        self._flush()
+        super().close()
 
 
 def _decode_header_value(raw: str) -> str:
@@ -97,7 +110,13 @@ def _decode_header_value(raw: str) -> str:
     decoded = []
     for chunk, charset in parts:
         if isinstance(chunk, bytes):
-            decoded.append(chunk.decode(charset or "utf-8", errors="replace"))
+            try:
+                decoded.append(chunk.decode(charset or "utf-8", errors="replace"))
+            except LookupError:
+                # Unknown charset label (e.g. =?bogus-charset?...?=) — fall
+                # back to utf-8 with byte replacement rather than crashing
+                # the entire IMAP fetch loop for the whole jurisdiction.
+                decoded.append(chunk.decode("utf-8", errors="replace"))
         else:
             decoded.append(chunk)
     return "".join(decoded)
@@ -173,7 +192,7 @@ class EmailSentinel:
 
     def _load_seen(self) -> set[str]:
         if self.state_path.exists():
-            return set(self.state_path.read_text().splitlines())
+            return set(self.state_path.read_text(errors="replace").splitlines())
         return set()
 
     def _save_seen(self) -> None:

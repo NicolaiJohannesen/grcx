@@ -120,12 +120,15 @@ def test_email_mime_encoded_subject_decoded(email_unicode_eml, tmp_path):
 
 
 def test_email_subject_decode_falls_back_on_unknown_charset():
-    """_decode_header_value raises LookupError for an unknown charset — errors='replace'
-    only suppresses decode errors, not missing codec lookups. Pins current behaviour.
+    """_decode_header_value gracefully falls back to utf-8 when the header
+    declares an unrecognised charset — does not crash the IMAP fetch loop.
     """
     raw = "=?bogus-charset?Q?Hello?="
-    with pytest.raises(LookupError):
-        _decode_header_value(raw)
+    # Must not raise; returns a non-empty string (the bytes decoded with
+    # utf-8 + replacement chars as fallback).
+    result = _decode_header_value(raw)
+    assert isinstance(result, str)
+    assert len(result) > 0
 
 
 def test_email_with_emoji_in_body(tmp_path):

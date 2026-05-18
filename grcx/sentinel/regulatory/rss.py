@@ -45,7 +45,7 @@ class RssSentinel:
 
     def _load_seen(self) -> set:
         if self.state_path.exists():
-            return set(self.state_path.read_text().splitlines())
+            return set(self.state_path.read_text(errors="replace").splitlines())
         return set()
 
     def _save_seen(self):
