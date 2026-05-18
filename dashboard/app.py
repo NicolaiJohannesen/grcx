@@ -10,10 +10,16 @@ from pathlib import Path
 
 from flask import Flask, redirect, render_template, request, url_for
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
+from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "grcx-change-me-in-production")
+
+# CSRF protection for all state-changing endpoints. Templates must include
+# {{ csrf_token() }} in any POST form. Tests can disable via
+# app.config["WTF_CSRF_ENABLED"] = False.
+csrf = CSRFProtect(app)
 
 LOG_PATH = Path(__file__).parent.parent / "grcx-audit" / "grcx.log.jsonl"
 DB_PATH = Path(os.environ.get("GRCX_DB_PATH", Path(__file__).parent.parent / "grcx-audit" / "users.db"))

@@ -90,7 +90,6 @@ def test_dashboard_refuses_to_load_without_secret_key(monkeypatch):
 # Section 2: CSRF protection (finding #2)
 # ===========================================================================
 
-@pytest.mark.xfail(strict=True, reason="Pending fix: #2 No CSRF protection on auth endpoints — POST /sign-up without a CSRF token should return 400/403")
 def test_signup_post_without_csrf_token_rejected(security_app_client):
     """
     After the fix: a POST to /sign-up that carries no csrf_token must be
@@ -111,7 +110,6 @@ def test_signup_post_without_csrf_token_rejected(security_app_client):
     )
 
 
-@pytest.mark.xfail(strict=True, reason="Pending fix: #2 No CSRF protection on auth endpoints — POST /sign-in without a CSRF token should return 400/403")
 def test_signin_post_without_csrf_token_rejected(security_app_client):
     """
     After the fix: a POST to /sign-in that carries no csrf_token must be
