@@ -419,7 +419,6 @@ def test_signup_rate_limited_after_3_attempts(csrf_disabled_app_client):
 # Section 5: Secure cookie flags
 # ===========================================================================
 
-@pytest.mark.xfail(strict=True, reason="Pending fix: session cookie must have the Secure flag set to prevent transmission over plain HTTP")
 def test_session_cookie_has_secure_flag(csrf_disabled_app_client):
     """
     After the fix: the session cookie set after a successful sign-in must
@@ -455,7 +454,6 @@ def test_session_cookie_has_secure_flag(csrf_disabled_app_client):
     )
 
 
-@pytest.mark.xfail(strict=True, reason="Pending fix: session cookie must have a SameSite attribute (Strict or Lax) to mitigate CSRF — Flask does not set this by default without SESSION_COOKIE_SAMESITE configured")
 def test_session_cookie_has_samesite_strict_or_lax(csrf_disabled_app_client):
     """
     After the fix: the session cookie must include SameSite=Strict or

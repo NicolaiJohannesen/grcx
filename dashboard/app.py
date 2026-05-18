@@ -15,6 +15,13 @@ from werkzeug.security import generate_password_hash, check_password_hash
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "grcx-change-me-in-production")
 
+# Session cookie hardening — Secure prevents transmission over plain HTTP,
+# SameSite=Lax provides defence-in-depth against CSRF. Both default to ON;
+# local HTTP dev can opt out by setting GRCX_INSECURE_COOKIES=1.
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("GRCX_INSECURE_COOKIES") != "1"
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_HTTPONLY"] = True  # explicit (Flask default is True)
+
 LOG_PATH = Path(__file__).parent.parent / "grcx-audit" / "grcx.log.jsonl"
 DB_PATH = Path(os.environ.get("GRCX_DB_PATH", Path(__file__).parent.parent / "grcx-audit" / "users.db"))
 
