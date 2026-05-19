@@ -172,6 +172,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Good first issues are tagged `good-first
 
 ---
 
+## Documentation
+
+- [`docs/RESOLVER_BACKENDS.md`](docs/RESOLVER_BACKENDS.md) — how to choose between the four resolver backends (Anthropic SDK / Claude CLI subscription / Gemini / Ollama), with cost, auth, and deployment-scenario guidance.
+- [`docs/reviews/TEST_REPORT.md`](docs/reviews/TEST_REPORT.md) — point-in-time correctness review (10 findings, severity-sorted, each pinned by a test).
+- [`docs/reviews/SECURITY_REVIEW.md`](docs/reviews/SECURITY_REVIEW.md) — point-in-time STRIDE-style security review (18 findings, 5 critical).
+
+---
+
 ## Licence
 
 MIT — see [LICENSE](LICENSE).

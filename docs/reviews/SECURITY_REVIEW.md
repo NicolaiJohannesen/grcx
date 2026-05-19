@@ -64,24 +64,24 @@ All ten CRITICAL/HIGH items have one-day or less fixes documented inline below.
 
 | # | Severity | Title | Location |
 |---|---|---|---|
-| 1 | **CRITICAL** | Default Flask `SECRET_KEY` enables session forgery | [dashboard/app.py:16](dashboard/app.py#L16) |
-| 2 | **CRITICAL** | No CSRF protection on auth endpoints | [dashboard/app.py](dashboard/app.py) (entire module) |
-| 3 | **CRITICAL** | SSRF via `fetch_page_title` — arbitrary URLs from email content | [imap_email.py:30-45](grcx/sentinel/regulatory/imap_email.py#L30-L45) |
-| 4 | **CRITICAL** | No rate limiting on `/sign-in` or `/sign-up` | [dashboard/app.py:103-164](dashboard/app.py#L103-L164) |
-| 5 | **CRITICAL** | `AuditLog(sign=True)` is dishonest — parameter accepted but ignored | [audit/log.py:20-23](grcx/audit/log.py#L20-L23) |
-| 6 | **HIGH** | Prompt injection via regulator content can poison audit log | [resolver.py:160-169](grcx/resolver/resolver.py#L160-L169) |
-| 7 | **HIGH** | User enumeration via signup error message | [dashboard/app.py:124-125](dashboard/app.py#L124-L125) |
-| 8 | **HIGH** | PII sent to a hardcoded personal Gmail address | [dashboard/app.py:78-99](dashboard/app.py#L78-L99) |
-| 9 | **HIGH** | `OLLAMA_HOST` env var trust — SSRF + content poisoning | [resolver.py:21,203](grcx/resolver/resolver.py#L21) |
-| 10 | **HIGH** | `backfill-titles` rewrites audit log in place with no backup | [cli.py:189-211](grcx/cli.py#L189-L211) |
-| 11 | **MEDIUM** | Audit log is plaintext at rest — no encryption | [audit/log.py:77-78](grcx/audit/log.py#L77-L78) |
-| 12 | **MEDIUM** | No password reset, no email verification | [dashboard/app.py](dashboard/app.py) |
-| 13 | **MEDIUM** | HTTP response size unbounded — DoS via huge feed | [rss.py:54-77](grcx/sentinel/regulatory/rss.py#L54-L77) |
+| 1 | **CRITICAL** | Default Flask `SECRET_KEY` enables session forgery | [dashboard/app.py:16](../../dashboard/app.py#L16) |
+| 2 | **CRITICAL** | No CSRF protection on auth endpoints | [dashboard/app.py](../../dashboard/app.py) (entire module) |
+| 3 | **CRITICAL** | SSRF via `fetch_page_title` — arbitrary URLs from email content | [imap_email.py:30-45](../../grcx/sentinel/regulatory/imap_email.py#L30-L45) |
+| 4 | **CRITICAL** | No rate limiting on `/sign-in` or `/sign-up` | [dashboard/app.py:103-164](../../dashboard/app.py#L103-L164) |
+| 5 | **CRITICAL** | `AuditLog(sign=True)` is dishonest — parameter accepted but ignored | [audit/log.py:20-23](../../grcx/audit/log.py#L20-L23) |
+| 6 | **HIGH** | Prompt injection via regulator content can poison audit log | [resolver.py:160-169](../../grcx/resolver/resolver.py#L160-L169) |
+| 7 | **HIGH** | User enumeration via signup error message | [dashboard/app.py:124-125](../../dashboard/app.py#L124-L125) |
+| 8 | **HIGH** | PII sent to a hardcoded personal Gmail address | [dashboard/app.py:78-99](../../dashboard/app.py#L78-L99) |
+| 9 | **HIGH** | `OLLAMA_HOST` env var trust — SSRF + content poisoning | [resolver.py:21,203](../../grcx/resolver/resolver.py#L21) |
+| 10 | **HIGH** | `backfill-titles` rewrites audit log in place with no backup | [cli.py:189-211](../../grcx/cli.py#L189-L211) |
+| 11 | **MEDIUM** | Audit log is plaintext at rest — no encryption | [audit/log.py:77-78](../../grcx/audit/log.py#L77-L78) |
+| 12 | **MEDIUM** | No password reset, no email verification | [dashboard/app.py](../../dashboard/app.py) |
+| 13 | **MEDIUM** | HTTP response size unbounded — DoS via huge feed | [rss.py:54-77](../../grcx/sentinel/regulatory/rss.py#L54-L77) |
 | 14 | **MEDIUM** | Dependency versions not upper-bounded | [pyproject.toml:13-26](pyproject.toml#L13-L26) |
-| 15 | **MEDIUM** | IMAP search filter is string-interpolated | [imap_email.py:226-228](grcx/sentinel/regulatory/imap_email.py#L226-L228) |
-| 16 | **LOW** | `claude` CLI resolved via `$PATH` — PATH-injection risk in shared environments | [resolver.py:188](grcx/resolver/resolver.py#L188) |
-| 17 | **LOW** | No logout-everywhere / session invalidation | [dashboard/app.py:167-171](dashboard/app.py#L167-L171) |
-| 18 | **LOW** | Console output may leak regulatory content to shared logs | [runner.py, resolver.py](grcx/sentinel/runner.py) |
+| 15 | **MEDIUM** | IMAP search filter is string-interpolated | [imap_email.py:226-228](../../grcx/sentinel/regulatory/imap_email.py#L226-L228) |
+| 16 | **LOW** | `claude` CLI resolved via `$PATH` — PATH-injection risk in shared environments | [resolver.py:188](../../grcx/resolver/resolver.py#L188) |
+| 17 | **LOW** | No logout-everywhere / session invalidation | [dashboard/app.py:167-171](../../dashboard/app.py#L167-L171) |
+| 18 | **LOW** | Console output may leak regulatory content to shared logs | [runner.py, resolver.py](../../grcx/sentinel/runner.py) |
 
 ---
 
@@ -89,7 +89,7 @@ All ten CRITICAL/HIGH items have one-day or less fixes documented inline below.
 
 ### 1. Default Flask `SECRET_KEY` enables session forgery
 
-**Location:** [dashboard/app.py:16](dashboard/app.py#L16)
+**Location:** [dashboard/app.py:16](../../dashboard/app.py#L16)
 
 ```python
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "grcx-change-me-in-production")
@@ -126,7 +126,7 @@ Refuse to start without it. The current pattern (warn-via-string-default) is wor
 
 ### 2. No CSRF protection on auth endpoints
 
-**Location:** [dashboard/app.py](dashboard/app.py) — `/sign-up` (line 103) and `/sign-in` (line 142)
+**Location:** [dashboard/app.py](../../dashboard/app.py) — `/sign-up` (line 103) and `/sign-in` (line 142)
 
 **What's missing:** `flask-wtf` is not in the dependency list. There is no `CSRFProtect`, no `csrf_token()` in templates, no `WTF_CSRF_ENABLED` setting in production code. The test files reference `WTF_CSRF_ENABLED=False` but that flag does nothing without `flask-wtf` installed — those test lines are misleading.
 
@@ -142,13 +142,13 @@ Refuse to start without it. The current pattern (warn-via-string-default) is wor
    csrf = CSRFProtect(app)
    ```
 3. In each template form, add `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`.
-4. Update the dashboard auth tests at [tests/test_dashboard_auth.py](tests/test_dashboard_auth.py) to either include the token or exempt the test client (the existing `WTF_CSRF_ENABLED=False` lines will then actually take effect).
+4. Update the dashboard auth tests at [tests/test_dashboard_auth.py](../../tests/test_dashboard_auth.py) to either include the token or exempt the test client (the existing `WTF_CSRF_ENABLED=False` lines will then actually take effect).
 
 ---
 
 ### 3. SSRF via `fetch_page_title` — arbitrary URLs from email content
 
-**Location:** [grcx/sentinel/regulatory/imap_email.py:30-45](grcx/sentinel/regulatory/imap_email.py#L30-L45)
+**Location:** [grcx/sentinel/regulatory/imap_email.py:30-45](../../grcx/sentinel/regulatory/imap_email.py#L30-L45)
 
 ```python
 def fetch_page_title(url: str) -> Optional[str]:
@@ -157,8 +157,8 @@ def fetch_page_title(url: str) -> Optional[str]:
 ```
 
 This function is called from two places with **fully user-controllable URLs**:
-- [imap_email.py:309](grcx/sentinel/regulatory/imap_email.py#L309) — `text = fetch_page_title(href) or text` where `href` comes from an anchor tag in a regulator email.
-- [cli.py:169](grcx/cli.py#L169) — `title = fetch_page_title(url)` where `url` comes from an old audit log entry whose `summary` field is a URL.
+- [imap_email.py:309](../../grcx/sentinel/regulatory/imap_email.py#L309) — `text = fetch_page_title(href) or text` where `href` comes from an anchor tag in a regulator email.
+- [cli.py:169](../../grcx/cli.py#L169) — `title = fetch_page_title(url)` where `url` comes from an old audit log entry whose `summary` field is a URL.
 
 **Threat scenario:** An attacker sends an email to the monitored IMAP mailbox (e.g., `fcanewsletters@victim-corp.com`) with a link to `http://169.254.169.254/latest/meta-data/iam/security-credentials/`. On the next poll cycle, `grcx watch` makes a server-side HTTP GET to AWS instance metadata. The response is rendered into the audit log summary field. **The attacker has now extracted EC2 IAM credentials and persisted them in plaintext in the audit log.**
 
@@ -218,7 +218,7 @@ r = httpx.get(url, follow_redirects=False, ...)
 
 ### 4. No rate limiting on `/sign-in` or `/sign-up`
 
-**Location:** [dashboard/app.py:103-164](dashboard/app.py#L103-L164)
+**Location:** [dashboard/app.py:103-164](../../dashboard/app.py#L103-L164)
 
 **Threat scenario:**
 - **Brute force**: Attacker scripts unlimited `/sign-in` attempts. With no rate limit, no account lockout, no CAPTCHA, the only thing slowing them down is werkzeug's password hashing latency (~100ms/attempt). At that rate, a 6-character password (~64^6 = 68B combinations) is exhausted in ~200 days from a single thread — and the attacker can parallelise.
@@ -241,7 +241,7 @@ r = httpx.get(url, follow_redirects=False, ...)
 
 ### 5. `AuditLog(sign=True)` is dishonest — parameter accepted but ignored
 
-**Location:** [grcx/audit/log.py:20-23](grcx/audit/log.py#L20-L23)
+**Location:** [grcx/audit/log.py:20-23](../../grcx/audit/log.py#L20-L23)
 
 ```python
 def __init__(self, log_dir: str = "grcx-audit", sign: bool = False):
@@ -296,7 +296,7 @@ Option A is correct unless you're committing to building real signing.
 
 ### 6. Prompt injection via regulator content can poison audit log
 
-**Location:** [grcx/resolver/resolver.py:160-169](grcx/resolver/resolver.py#L160-L169)
+**Location:** [grcx/resolver/resolver.py:160-169](../../grcx/resolver/resolver.py#L160-L169)
 
 ```python
 prompt = RESOLVER_PROMPT.format(
@@ -329,7 +329,7 @@ A more sophisticated attacker injects content that gets the LLM to write *advers
 
 **Why this is HIGH not CRITICAL:** The attack requires content control on a regulator feed, which is a high bar. But for a compliance product, the impact is severe.
 
-**Detection in tests:** [tests/test_resolver_prompt_injection.py](tests/test_resolver_prompt_injection.py) records prompts and pins current behaviour — it documents the attack works.
+**Detection in tests:** [tests/test_resolver_prompt_injection.py](../../tests/test_resolver_prompt_injection.py) records prompts and pins current behaviour — it documents the attack works.
 
 **Fix (defence in depth):**
 
@@ -350,7 +350,7 @@ A more sophisticated attacker injects content that gets the LLM to write *advers
 
 ### 7. User enumeration via signup error message
 
-**Location:** [dashboard/app.py:124-125](dashboard/app.py#L124-L125)
+**Location:** [dashboard/app.py:124-125](../../dashboard/app.py#L124-L125)
 
 ```python
 if existing:
@@ -372,7 +372,7 @@ This requires email-verification flow (finding #12), but solves both.
 
 ### 8. PII sent to a hardcoded personal Gmail address
 
-**Location:** [dashboard/app.py:78-99](dashboard/app.py#L78-L99) — `notify_signup`
+**Location:** [dashboard/app.py:78-99](../../dashboard/app.py#L78-L99) — `notify_signup`
 
 ```python
 msg["To"] = "neil.lowden@gmail.com"
@@ -399,7 +399,7 @@ with smtplib.SMTP(os.environ.get("GRCX_SMTP_HOST", "mail.grcx.dev"), 587) as s:
 
 ### 9. `OLLAMA_HOST` env var trust — SSRF + content poisoning
 
-**Location:** [grcx/resolver/resolver.py:21](grcx/resolver/resolver.py#L21), used at [resolver.py:203](grcx/resolver/resolver.py#L203)
+**Location:** [grcx/resolver/resolver.py:21](../../grcx/resolver/resolver.py#L21), used at [resolver.py:203](../../grcx/resolver/resolver.py#L203)
 
 ```python
 _OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
@@ -436,7 +436,7 @@ response = httpx.post(
 
 ### 10. `backfill-titles` rewrites audit log in place with no backup
 
-**Location:** [grcx/cli.py:189-211](grcx/cli.py#L189-L211)
+**Location:** [grcx/cli.py:189-211](../../grcx/cli.py#L189-L211)
 
 ```python
 prev_hash = "genesis"
@@ -483,7 +483,7 @@ Also: the `backfill-titles` operation breaks the **append-only** property of the
 
 ### 11. Audit log is plaintext at rest — no encryption
 
-**Location:** [grcx/audit/log.py:77-78](grcx/audit/log.py#L77-L78)
+**Location:** [grcx/audit/log.py:77-78](../../grcx/audit/log.py#L77-L78)
 
 ```python
 with open(self.log_path, "a") as f:
@@ -503,7 +503,7 @@ with open(self.log_path, "a") as f:
 
 ### 12. No password reset, no email verification
 
-**Location:** [dashboard/app.py](dashboard/app.py) — no such routes exist
+**Location:** [dashboard/app.py](../../dashboard/app.py) — no such routes exist
 
 **Threat scenarios:**
 - A user who forgets their password is locked out forever; the only "fix" is database surgery.
@@ -518,7 +518,7 @@ with open(self.log_path, "a") as f:
 
 ### 13. HTTP response size unbounded — DoS via huge feed
 
-**Location:** [grcx/sentinel/regulatory/rss.py:54-77](grcx/sentinel/regulatory/rss.py#L54-L77) and [imap_email.py:40](grcx/sentinel/regulatory/imap_email.py#L40)
+**Location:** [grcx/sentinel/regulatory/rss.py:54-77](../../grcx/sentinel/regulatory/rss.py#L54-L77) and [imap_email.py:40](../../grcx/sentinel/regulatory/imap_email.py#L40)
 
 ```python
 response = httpx.get(self.url, timeout=timeout, follow_redirects=True, headers=HEADERS)
@@ -577,7 +577,7 @@ dependencies = [
 
 ### 15. IMAP search filter is string-interpolated
 
-**Location:** [imap_email.py:226-228](grcx/sentinel/regulatory/imap_email.py#L226-L228)
+**Location:** [imap_email.py:226-228](../../grcx/sentinel/regulatory/imap_email.py#L226-L228)
 
 ```python
 status, data = imap.search(
@@ -603,7 +603,7 @@ Or use IMAP's proper escaping via `imaplib.Internaldate2Tuple` patterns / build 
 
 ### 16. `claude` CLI resolved via `$PATH` — PATH-injection risk
 
-**Location:** [grcx/resolver/resolver.py:188](grcx/resolver/resolver.py#L188)
+**Location:** [grcx/resolver/resolver.py:188](../../grcx/resolver/resolver.py#L188)
 
 ```python
 result = subprocess.run(["claude", "-p", "--output-format", "json"], ...)
@@ -626,7 +626,7 @@ Or make the path explicit via env var: `os.environ.get("GRCX_CLAUDE_BIN", "claud
 
 ### 17. No logout-everywhere / session invalidation
 
-**Location:** [dashboard/app.py:167-171](dashboard/app.py#L167-L171)
+**Location:** [dashboard/app.py:167-171](../../dashboard/app.py#L167-L171)
 
 **Threat scenario:** A user changes their password (or — currently — wants to "log out everywhere" but can't, because no such feature exists). Existing sessions for that user remain valid until the cookie's natural expiry. If the password change was triggered by suspected compromise, the attacker still has the original session.
 
@@ -636,7 +636,7 @@ Or make the path explicit via env var: `os.environ.get("GRCX_CLAUDE_BIN", "claud
 
 ### 18. Console output may leak regulatory content to shared logs
 
-**Location:** [grcx/sentinel/runner.py](grcx/sentinel/runner.py), [grcx/resolver/resolver.py](grcx/resolver/resolver.py), [grcx/audit/log.py:88-92](grcx/audit/log.py#L88-L92)
+**Location:** [grcx/sentinel/runner.py](../../grcx/sentinel/runner.py), [grcx/resolver/resolver.py](../../grcx/resolver/resolver.py), [grcx/audit/log.py:88-92](../../grcx/audit/log.py#L88-L92)
 
 Every audit entry is also `console.print()`ed. If `grcx watch` runs in a context where stdout goes to a shared multi-tenant log (e.g., a journal that other users on the box can read, or a hosting provider's centralised log aggregator), regulatory content and the firm's compliance posture leak.
 
@@ -648,7 +648,7 @@ Every audit entry is also `console.print()`ed. If `grcx watch` runs in a context
 
 Listing what testing and review showed is actually solid, so the reader doesn't over-defend:
 
-- **SQL injection** — All queries in `dashboard/app.py` use parameterised SQLite bindings (`?` placeholders). Verified by [tests/test_dashboard_security.py](tests/test_dashboard_security.py) with `'; DROP TABLE users; --` payloads.
+- **SQL injection** — All queries in `dashboard/app.py` use parameterised SQLite bindings (`?` placeholders). Verified by [tests/test_dashboard_security.py](../../tests/test_dashboard_security.py) with `'; DROP TABLE users; --` payloads.
 - **XSS in dashboard rendering** — Jinja2 auto-escaping is enabled by default and catches `<script>` in titles/recommendations.
 - **Password storage** — werkzeug `generate_password_hash` produces scrypt or pbkdf2 hashes; never plaintext.
 - **Session cookie flags** — Flask sets `HttpOnly` by default; verified.
@@ -657,8 +657,8 @@ Listing what testing and review showed is actually solid, so the reader doesn't 
 - **IMAP TLS** — `imaplib.IMAP4_SSL` is used; cleartext IMAP is not an option in the code.
 - **Subprocess invocation safe from shell injection** — `subprocess.run([list, of, args], ...)` not `shell=True`. Prompt is passed via stdin, not argv.
 - **No hardcoded API keys or passwords** — all secrets via env vars. Verified by grep.
-- **`yaml.safe_load`** used in [cli.py:59](grcx/cli.py#L59) — not `yaml.load` which would deserialise arbitrary Python objects.
-- **Fingerprint collision resistance** — Hypothesis property testing in [tests/test_hypothesis_properties.py](tests/test_hypothesis_properties.py) ran ~500 random URL/title pairs with zero collisions.
+- **`yaml.safe_load`** used in [cli.py:59](../../grcx/cli.py#L59) — not `yaml.load` which would deserialise arbitrary Python objects.
+- **Fingerprint collision resistance** — Hypothesis property testing in [tests/test_hypothesis_properties.py](../../tests/test_hypothesis_properties.py) ran ~500 random URL/title pairs with zero collisions.
 - **Audit chain integrity under tampering** — Verified at 1000 entries; single-byte tampering anywhere is detected.
 
 ---
@@ -667,9 +667,9 @@ Listing what testing and review showed is actually solid, so the reader doesn't 
 
 In priority order. Each is a small change with a large security improvement.
 
-1. **Fail-closed on missing `FLASK_SECRET_KEY`** — 5 lines, [dashboard/app.py:16](dashboard/app.py#L16). Eliminates session forgery (finding #1).
+1. **Fail-closed on missing `FLASK_SECRET_KEY`** — 5 lines, [dashboard/app.py:16](../../dashboard/app.py#L16). Eliminates session forgery (finding #1).
 2. **Add `flask-wtf` + `CSRFProtect`** — ~30 lines + template edits. Eliminates CSRF (finding #2).
-3. **Add URL allowlist + private-IP block to `fetch_page_title`** — ~25 lines, [imap_email.py:30-45](grcx/sentinel/regulatory/imap_email.py#L30-L45). Eliminates SSRF (finding #3).
+3. **Add URL allowlist + private-IP block to `fetch_page_title`** — ~25 lines, [imap_email.py:30-45](../../grcx/sentinel/regulatory/imap_email.py#L30-L45). Eliminates SSRF (finding #3).
 4. **Add `flask-limiter`** — ~10 lines, decorate `/sign-in` and `/sign-up`. Eliminates brute force and signup abuse (finding #4).
 5. **Remove the `sign` parameter** from `AuditLog.__init__` and document the SHA-256 chain as tamper-evident-but-not-signed — or implement real Ed25519 signing. Finding #5.
 
@@ -705,8 +705,8 @@ A few observations specific to this being a *compliance* product, beyond generic
 
 After implementing any of the findings above, the tests will tell you whether the fix is real:
 
-- Findings #1, #2, #3, #4, #6 — corresponding tests in [tests/test_dashboard_auth.py](tests/test_dashboard_auth.py), [tests/test_dashboard_security.py](tests/test_dashboard_security.py), [tests/test_resolver_prompt_injection.py](tests/test_resolver_prompt_injection.py) currently pin the *insecure* behaviour. Update them to assert the *secure* behaviour. The test will fail until the code is fixed, then pass — which is the contract you want.
-- Finding #5 — [tests/test_audit_log_hash_pin.py](tests/test_audit_log_hash_pin.py) covers algorithm pinning. Add a test asserting `sign=True` produces a `signature` field on each entry.
+- Findings #1, #2, #3, #4, #6 — corresponding tests in [tests/test_dashboard_auth.py](../../tests/test_dashboard_auth.py), [tests/test_dashboard_security.py](../../tests/test_dashboard_security.py), [tests/test_resolver_prompt_injection.py](../../tests/test_resolver_prompt_injection.py) currently pin the *insecure* behaviour. Update them to assert the *secure* behaviour. The test will fail until the code is fixed, then pass — which is the contract you want.
+- Finding #5 — [tests/test_audit_log_hash_pin.py](../../tests/test_audit_log_hash_pin.py) covers algorithm pinning. Add a test asserting `sign=True` produces a `signature` field on each entry.
 - Finding #10 — Add a test that runs `backfill-titles` then asserts the backup file exists and matches the original.
 
 ---

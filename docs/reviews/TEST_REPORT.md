@@ -3,7 +3,7 @@
 **Date:** 2026-05-18
 **Suite:** 225 tests, 98% line coverage, 97% branch coverage
 **Run time:** ~38 seconds offline, zero API tokens
-**Status:** All tests passing. No production source code modified except [grcx/resolver/resolver.py](grcx/resolver/resolver.py) (new `claude-cli` backend) and [dashboard/\_\_init\_\_.py](dashboard/__init__.py) (made into a proper Python package).
+**Status:** All tests passing. No production source code modified except [grcx/resolver/resolver.py](../../grcx/resolver/resolver.py) (new `claude-cli` backend) and [dashboard/\_\_init\_\_.py](../../dashboard/__init__.py) (made into a proper Python package).
 
 ---
 
@@ -19,16 +19,16 @@ Read this report top to bottom — findings are sorted by severity. The two CRIT
 
 | # | Severity | Title | File |
 |---|---|---|---|
-| 1 | **CRITICAL** | Resolver silently drops findings on missing `has_implications` | [resolver.py:239](grcx/resolver/resolver.py#L239) |
-| 2 | **CRITICAL** | AuditLog is not process-safe — concurrent writers corrupt the chain | [audit/log.py:46-94](grcx/audit/log.py#L46-L94) |
-| 3 | **HIGH** | Brittle JSON parsing — only ` ``` ` fences handled, any other LLM decoration drops the finding | [resolver.py:230-236](grcx/resolver/resolver.py#L230-L236) |
-| 4 | **HIGH** | No control-ID validation — hallucinated IDs flow into audit log | [resolver.py:241](grcx/resolver/resolver.py#L241) |
-| 5 | **HIGH** | `affected_controls` accepted as string instead of list | [resolver.py:241](grcx/resolver/resolver.py#L241) |
-| 6 | **HIGH** | `RssSentinel._load_seen` crashes on non-UTF-8 state file | [rss.py:46-49](grcx/sentinel/regulatory/rss.py#L46-L49) |
-| 7 | **MEDIUM** | `_decode_header_value` crashes on unknown charsets | [imap_email.py:95-103](grcx/sentinel/regulatory/imap_email.py#L95-L103) |
-| 8 | **MEDIUM** | Hash algorithm not pinned at SHA-256 (mutation test survivor) | [audit/log.py:40-44](grcx/audit/log.py#L40-L44) |
-| 9 | **LOW** | `AuditLog.tail(0)` returns ALL entries, not zero | [audit/log.py:135-139](grcx/audit/log.py#L135-L139) |
-| 10 | **LOW** | `_LinkExtractor` silently drops unclosed anchor tags | [imap_email.py:65-92](grcx/sentinel/regulatory/imap_email.py#L65-L92) |
+| 1 | **CRITICAL** | Resolver silently drops findings on missing `has_implications` | [resolver.py:239](../../grcx/resolver/resolver.py#L239) |
+| 2 | **CRITICAL** | AuditLog is not process-safe — concurrent writers corrupt the chain | [audit/log.py:46-94](../../grcx/audit/log.py#L46-L94) |
+| 3 | **HIGH** | Brittle JSON parsing — only ` ``` ` fences handled, any other LLM decoration drops the finding | [resolver.py:230-236](../../grcx/resolver/resolver.py#L230-L236) |
+| 4 | **HIGH** | No control-ID validation — hallucinated IDs flow into audit log | [resolver.py:241](../../grcx/resolver/resolver.py#L241) |
+| 5 | **HIGH** | `affected_controls` accepted as string instead of list | [resolver.py:241](../../grcx/resolver/resolver.py#L241) |
+| 6 | **HIGH** | `RssSentinel._load_seen` crashes on non-UTF-8 state file | [rss.py:46-49](../../grcx/sentinel/regulatory/rss.py#L46-L49) |
+| 7 | **MEDIUM** | `_decode_header_value` crashes on unknown charsets | [imap_email.py:95-103](../../grcx/sentinel/regulatory/imap_email.py#L95-L103) |
+| 8 | **MEDIUM** | Hash algorithm not pinned at SHA-256 (mutation test survivor) | [audit/log.py:40-44](../../grcx/audit/log.py#L40-L44) |
+| 9 | **LOW** | `AuditLog.tail(0)` returns ALL entries, not zero | [audit/log.py:135-139](../../grcx/audit/log.py#L135-L139) |
+| 10 | **LOW** | `_LinkExtractor` silently drops unclosed anchor tags | [imap_email.py:65-92](../../grcx/sentinel/regulatory/imap_email.py#L65-L92) |
 
 ---
 
@@ -36,7 +36,7 @@ Read this report top to bottom — findings are sorted by severity. The two CRIT
 
 ### 1. Resolver silently drops findings when LLM omits `has_implications`
 
-**Location:** [grcx/resolver/resolver.py:239](grcx/resolver/resolver.py#L239)
+**Location:** [grcx/resolver/resolver.py:239](../../grcx/resolver/resolver.py#L239)
 
 ```python
 result = ResolverResult(
@@ -45,24 +45,24 @@ result = ResolverResult(
 )
 ```
 
-**What's wrong:** If the LLM returns a JSON response that does not include the `has_implications` key (truncation, hallucination, format drift), the resolver defaults it to `False`. The `if result.has_implications:` check at [resolver.py:248](grcx/resolver/resolver.py#L248) is then `False`, and **no audit assessment entry is written**. The finding is silently dropped, looking identical to a clean "no compliance implications" outcome.
+**What's wrong:** If the LLM returns a JSON response that does not include the `has_implications` key (truncation, hallucination, format drift), the resolver defaults it to `False`. The `if result.has_implications:` check at [resolver.py:248](../../grcx/resolver/resolver.py#L248) is then `False`, and **no audit assessment entry is written**. The finding is silently dropped, looking identical to a clean "no compliance implications" outcome.
 
 **Why it matters:** This is a compliance product. The core promise is "we will not miss a regulatory finding." Today, an LLM that truncates one response per day silently drops one real finding per day. Worst case: a critical new rule from the FCA gets dropped because the LLM hit a context limit on a long publication. The compliance team has no signal anything went wrong.
 
-**How it's pinned in tests:** [tests/test_resolver_llm_weirdness.py::test_response_missing_has_implications_defaults_to_false](tests/test_resolver_llm_weirdness.py#L1)
+**How it's pinned in tests:** [tests/test_resolver_llm_weirdness.py::test_response_missing_has_implications_defaults_to_false](../../tests/test_resolver_llm_weirdness.py#L1)
 
 **Suggested fix:**
 ```python
 if "has_implications" not in data:
     raise ValueError(f"LLM response missing required key 'has_implications': {data}")
 ```
-The existing `except Exception` at [resolver.py:289](grcx/resolver/resolver.py#L289) will convert this into a `resolver.error` audit entry, which IS what we want — operators will see "resolver failed for X" and can re-run it. Silent drops are worse than loud errors here.
+The existing `except Exception` at [resolver.py:289](../../grcx/resolver/resolver.py#L289) will convert this into a `resolver.error` audit entry, which IS what we want — operators will see "resolver failed for X" and can re-run it. Silent drops are worse than loud errors here.
 
 ---
 
 ### 2. AuditLog is not process-safe — concurrent writers corrupt the chain
 
-**Location:** [grcx/audit/log.py:46-94](grcx/audit/log.py#L46-L94) (the `write` method)
+**Location:** [grcx/audit/log.py:46-94](../../grcx/audit/log.py#L46-L94) (the `write` method)
 
 **What's wrong:** Each `AuditLog` instance holds `self._last_hash` in memory. If two processes (or two `AuditLog` instances in the same process) write to the same log file, each one chains off its stale in-memory `_last_hash` value. The result: two entries claiming the same `prev_hash`, breaking the chain immediately. `verify()` will then return `(False, errors)` permanently — the log is corrupted with no recovery.
 
@@ -71,7 +71,7 @@ The existing `except Exception` at [resolver.py:289](grcx/resolver/resolver.py#L
 1. Running `grcx watch` twice (e.g. operator forgets the first instance is running in another terminal).
 2. The `backfill-titles` CLI command running while `grcx watch` is also running.
 
-**How it's pinned in tests:** [tests/test_concurrent_state.py::test_two_audit_logs_writing_to_same_file_chain_breaks_predictably](tests/test_concurrent_state.py)
+**How it's pinned in tests:** [tests/test_concurrent_state.py::test_two_audit_logs_writing_to_same_file_chain_breaks_predictably](../../tests/test_concurrent_state.py)
 
 **Suggested fix (one of):**
 1. **Cheap:** Document that the audit log requires a single writer. Add a startup check in `AuditLog.__init__` that creates a lockfile (`grcx-audit/.lock`) using `fcntl.flock` or similar. Refuse to start if locked. This catches the operator-forgot case loudly.
@@ -84,7 +84,7 @@ The existing `except Exception` at [resolver.py:289](grcx/resolver/resolver.py#L
 
 ### 3. Brittle JSON parsing — most LLM decoration patterns drop the finding
 
-**Location:** [grcx/resolver/resolver.py:230-236](grcx/resolver/resolver.py#L230-L236)
+**Location:** [grcx/resolver/resolver.py:230-236](../../grcx/resolver/resolver.py#L230-L236)
 
 ```python
 if raw.startswith("```"):
@@ -107,7 +107,7 @@ In every case above, `json.loads` raises and the entire finding is dropped to a 
 
 **Why it matters:** Modern LLMs (especially smaller ones like Haiku and Gemini Flash) are inconsistent about wrapping. A model that follows instructions 99% of the time will produce malformed output ~1% of the time. At ~180 calls/day that's ~2 dropped findings/day. Over a quarter that's ~180 findings lost.
 
-**How it's pinned in tests:** Five tests in [tests/test_resolver_llm_weirdness.py](tests/test_resolver_llm_weirdness.py) cover trailing prose, leading prose, single quotes, trailing commas, and truncated JSON. They all currently assert the finding is dropped to `resolver.error`.
+**How it's pinned in tests:** Five tests in [tests/test_resolver_llm_weirdness.py](../../tests/test_resolver_llm_weirdness.py) cover trailing prose, leading prose, single quotes, trailing commas, and truncated JSON. They all currently assert the finding is dropped to `resolver.error`.
 
 **Suggested fix:** Replace the manual fence-stripping with a tolerant JSON extractor:
 ```python
@@ -124,17 +124,17 @@ This handles prose-before, prose-after, and code fences uniformly. It does NOT f
 
 ### 4. No control-ID validation — hallucinated IDs flow into audit log
 
-**Location:** [grcx/resolver/resolver.py:241](grcx/resolver/resolver.py#L241)
+**Location:** [grcx/resolver/resolver.py:241](../../grcx/resolver/resolver.py#L241)
 
 ```python
 affected_controls=data.get("affected_controls", []),
 ```
 
-**What's wrong:** The resolver accepts whatever control IDs the LLM returns, without checking they exist in the framework yaml it loaded at [resolver.py:130](grcx/resolver/resolver.py#L130). An LLM that hallucinates `"BOGUS-99"` or `"5.1.1.2"` (where the framework only has `"5.1"`) will write that bogus ID into the audit log. The dashboard then shows a flagged finding with a control ID that has no source-of-truth.
+**What's wrong:** The resolver accepts whatever control IDs the LLM returns, without checking they exist in the framework yaml it loaded at [resolver.py:130](../../grcx/resolver/resolver.py#L130). An LLM that hallucinates `"BOGUS-99"` or `"5.1.1.2"` (where the framework only has `"5.1"`) will write that bogus ID into the audit log. The dashboard then shows a flagged finding with a control ID that has no source-of-truth.
 
 **Why it matters:** Compliance teams cross-reference control IDs against their control catalog. A hallucinated ID is worse than no ID — it looks legitimate and routes work to the wrong owner.
 
-**How it's pinned in tests:** [tests/test_resolver_llm_weirdness.py::test_response_with_hallucinated_control_ids](tests/test_resolver_llm_weirdness.py) — currently documents that hallucinated IDs flow through unchecked.
+**How it's pinned in tests:** [tests/test_resolver_llm_weirdness.py::test_response_with_hallucinated_control_ids](../../tests/test_resolver_llm_weirdness.py) — currently documents that hallucinated IDs flow through unchecked.
 
 **Suggested fix:**
 ```python
@@ -151,16 +151,16 @@ result.affected_controls = filtered
 
 ### 5. `affected_controls` accepted as string instead of list
 
-**Location:** [grcx/resolver/resolver.py:241](grcx/resolver/resolver.py#L241)
+**Location:** [grcx/resolver/resolver.py:241](../../grcx/resolver/resolver.py#L241)
 
 **What's wrong:** If the LLM returns `"affected_controls": "5.1"` (string) instead of `"affected_controls": ["5.1"]` (list), `data.get("affected_controls", [])` returns the string. Downstream code at:
-- [resolver.py:257](grcx/resolver/resolver.py#L257) writes the string into the audit log
-- [resolver.py:272-275](grcx/resolver/resolver.py#L272-L275) does `', '.join(result.affected_controls)` which on a string iterates *over characters* and prints `"5, ., 1"`
-- [dashboard/app.py:225](dashboard/app.py#L225) does `entry["detail"].get("affected_controls", [])` and the template iterates → renders one badge per character
+- [resolver.py:257](../../grcx/resolver/resolver.py#L257) writes the string into the audit log
+- [resolver.py:272-275](../../grcx/resolver/resolver.py#L272-L275) does `', '.join(result.affected_controls)` which on a string iterates *over characters* and prints `"5, ., 1"`
+- [dashboard/app.py:225](../../dashboard/app.py#L225) does `entry["detail"].get("affected_controls", [])` and the template iterates → renders one badge per character
 
 **Why it matters:** Silent data corruption. No exception, no log entry — just garbage on the dashboard.
 
-**How it's pinned in tests:** [tests/test_resolver_llm_weirdness.py::test_response_with_affected_controls_as_string](tests/test_resolver_llm_weirdness.py)
+**How it's pinned in tests:** [tests/test_resolver_llm_weirdness.py::test_response_with_affected_controls_as_string](../../tests/test_resolver_llm_weirdness.py)
 
 **Suggested fix:** Type-coerce on the way in:
 ```python
@@ -175,7 +175,7 @@ if not isinstance(raw_controls, list):
 
 ### 6. `RssSentinel._load_seen` crashes on non-UTF-8 state file
 
-**Location:** [grcx/sentinel/regulatory/rss.py:46-49](grcx/sentinel/regulatory/rss.py#L46-L49)
+**Location:** [grcx/sentinel/regulatory/rss.py:46-49](../../grcx/sentinel/regulatory/rss.py#L46-L49)
 
 ```python
 def _load_seen(self) -> set:
@@ -188,13 +188,13 @@ def _load_seen(self) -> set:
 
 **Why it matters:** This is the *startup path*. If it crashes, grcx is offline. A single corrupted state byte takes the whole feed offline until manual intervention.
 
-**How it's pinned in tests:** [tests/test_concurrent_state.py::test_rss_state_file_survives_corrupt_content_on_reload](tests/test_concurrent_state.py) — currently asserts the `UnicodeDecodeError`. A future fix should make this test assert successful recovery instead.
+**How it's pinned in tests:** [tests/test_concurrent_state.py::test_rss_state_file_survives_corrupt_content_on_reload](../../tests/test_concurrent_state.py) — currently asserts the `UnicodeDecodeError`. A future fix should make this test assert successful recovery instead.
 
 **Suggested fix:** One line:
 ```python
 return set(self.state_path.read_text(errors="replace").splitlines())
 ```
-Stripping the replacement character (`�`) from the set afterward is paranoid but cheap. Same issue exists in [imap_email.py:174-177](grcx/sentinel/regulatory/imap_email.py#L174-L177).
+Stripping the replacement character (`�`) from the set afterward is paranoid but cheap. Same issue exists in [imap_email.py:174-177](../../grcx/sentinel/regulatory/imap_email.py#L174-L177).
 
 ---
 
@@ -202,7 +202,7 @@ Stripping the replacement character (`�`) from the set afterward is paranoid b
 
 ### 7. `_decode_header_value` crashes on unknown charsets
 
-**Location:** [grcx/sentinel/regulatory/imap_email.py:95-103](grcx/sentinel/regulatory/imap_email.py#L95-L103)
+**Location:** [grcx/sentinel/regulatory/imap_email.py:95-103](../../grcx/sentinel/regulatory/imap_email.py#L95-L103)
 
 ```python
 def _decode_header_value(raw: str) -> str:
@@ -216,11 +216,11 @@ def _decode_header_value(raw: str) -> str:
     return "".join(decoded)
 ```
 
-**What's wrong:** `errors="replace"` handles bad bytes within a known encoding, but it does **not** handle the case where the codec name itself is unknown. An email header like `Subject: =?bogus-charset?Q?Hi?=` raises `LookupError: unknown encoding: bogus-charset`, which propagates up out of `_parse_message` and crashes the IMAP fetch loop. The `try/except` at [imap_email.py:197-201](grcx/sentinel/regulatory/imap_email.py#L197-L201) catches it and skips the entire mailbox for that poll cycle, but one malformed email from one regulator silently breaks all of that jurisdiction's monitoring.
+**What's wrong:** `errors="replace"` handles bad bytes within a known encoding, but it does **not** handle the case where the codec name itself is unknown. An email header like `Subject: =?bogus-charset?Q?Hi?=` raises `LookupError: unknown encoding: bogus-charset`, which propagates up out of `_parse_message` and crashes the IMAP fetch loop. The `try/except` at [imap_email.py:197-201](../../grcx/sentinel/regulatory/imap_email.py#L197-L201) catches it and skips the entire mailbox for that poll cycle, but one malformed email from one regulator silently breaks all of that jurisdiction's monitoring.
 
 **Why it matters:** Spam, malware, or genuinely old MUAs occasionally emit headers with non-standard charset labels. One such email arriving in the FCA mailbox would stop FCA monitoring until that email is deleted.
 
-**How it's pinned in tests:** [tests/test_unicode_encoding.py::test_email_subject_decode_falls_back_on_unknown_charset](tests/test_unicode_encoding.py) — currently documents the crash behaviour.
+**How it's pinned in tests:** [tests/test_unicode_encoding.py::test_email_subject_decode_falls_back_on_unknown_charset](../../tests/test_unicode_encoding.py) — currently documents the crash behaviour.
 
 **Suggested fix:**
 ```python
@@ -234,7 +234,7 @@ except LookupError:
 
 ### 8. Hash algorithm not pinned at SHA-256
 
-**Location:** [grcx/audit/log.py:40-44](grcx/audit/log.py#L40-L44)
+**Location:** [grcx/audit/log.py:40-44](../../grcx/audit/log.py#L40-L44)
 
 ```python
 def _hash_entry(self, entry: dict) -> str:
@@ -248,7 +248,7 @@ def _hash_entry(self, entry: dict) -> str:
 
 **Why it matters:** SHA-1 has been broken for collision attacks since 2017. The docstring promises SHA-256 — that's part of the trust contract with auditors. If the actual algorithm drifted to SHA-1 or MD5 by a one-character typo, regulators would have grounds to invalidate the audit log entirely.
 
-**How it's pinned in tests:** Now pinned at [tests/test_audit_log_hash_pin.py](tests/test_audit_log_hash_pin.py) — two tests assert (a) the entry hash is exactly 64 hex chars (SHA-256 shape) and (b) the entry hash matches an independently-computed SHA-256 of the canonical entry.
+**How it's pinned in tests:** Now pinned at [tests/test_audit_log_hash_pin.py](../../tests/test_audit_log_hash_pin.py) — two tests assert (a) the entry hash is exactly 64 hex chars (SHA-256 shape) and (b) the entry hash matches an independently-computed SHA-256 of the canonical entry.
 
 **Suggested fix:** Not a code fix — a tests-side strengthening that's already in place. If you ever want to allow alternate algorithms, you'd update the pin test alongside the code change.
 
@@ -258,7 +258,7 @@ def _hash_entry(self, entry: dict) -> str:
 
 ### 9. `AuditLog.tail(0)` returns ALL entries, not zero
 
-**Location:** [grcx/audit/log.py:135-139](grcx/audit/log.py#L135-L139)
+**Location:** [grcx/audit/log.py:135-139](../../grcx/audit/log.py#L135-L139)
 
 ```python
 def tail(self, n: int = 10) -> list[dict]:
@@ -273,7 +273,7 @@ def tail(self, n: int = 10) -> list[dict]:
 
 **Why it matters:** Today nothing calls `tail(0)`. But anyone writing a new feature like "show the last N entries where N is configurable, and N=0 means hide the panel" would silently hit this and load potentially gigabytes of log into memory.
 
-**How it's pinned in tests:** [tests/test_audit_chain_stress.py::test_tail_returns_correct_count_at_boundary](tests/test_audit_chain_stress.py)
+**How it's pinned in tests:** [tests/test_audit_chain_stress.py::test_tail_returns_correct_count_at_boundary](../../tests/test_audit_chain_stress.py)
 
 **Suggested fix:**
 ```python
@@ -288,13 +288,13 @@ def tail(self, n: int = 10) -> list[dict]:
 
 ### 10. `_LinkExtractor` silently drops unclosed anchor tags
 
-**Location:** [grcx/sentinel/regulatory/imap_email.py:65-92](grcx/sentinel/regulatory/imap_email.py#L65-L92)
+**Location:** [grcx/sentinel/regulatory/imap_email.py:65-92](../../grcx/sentinel/regulatory/imap_email.py#L65-L92)
 
-**What's wrong:** The parser only appends a link to `self.links` inside `handle_endtag` when it sees `</a>`. If an email body is truncated mid-anchor (e.g. legitimate email cut off by a mail server's size limit, or a corrupt MIME part), the partial anchor is silently dropped. The fallback at [imap_email.py:263-274](grcx/sentinel/regulatory/imap_email.py#L263-L274) only fires if the *initial* link list is empty — but a single closed anchor anywhere else in the body prevents that fallback too.
+**What's wrong:** The parser only appends a link to `self.links` inside `handle_endtag` when it sees `</a>`. If an email body is truncated mid-anchor (e.g. legitimate email cut off by a mail server's size limit, or a corrupt MIME part), the partial anchor is silently dropped. The fallback at [imap_email.py:263-274](../../grcx/sentinel/regulatory/imap_email.py#L263-L274) only fires if the *initial* link list is empty — but a single closed anchor anywhere else in the body prevents that fallback too.
 
 **Why it matters:** Genuinely rare in practice but worth noting. A regulator email with a content-length mismatch (truncated mid-anchor on the last regulation link) would silently drop the most important link of that email.
 
-**How it's pinned in tests:** [tests/test_malformed_feeds.py::test_email_html_with_broken_tags](tests/test_malformed_feeds.py)
+**How it's pinned in tests:** [tests/test_malformed_feeds.py::test_email_html_with_broken_tags](../../tests/test_malformed_feeds.py)
 
 **Suggested fix:** In `_LinkExtractor.close()` (a method on `HTMLParser` you can override), flush any in-progress `_current_href` + `_current_text` as a last link. Or: use a real HTML parser like `selectolax` or `lxml.html` and rely on its lenient mode.
 
@@ -304,7 +304,7 @@ def tail(self, n: int = 10) -> list[dict]:
 
 For completeness, here is what testing confirmed is working correctly. These are encouraging:
 
-- **SQL injection in dashboard signup** — fully protected by parameterised queries. Verified in [tests/test_dashboard_security.py](tests/test_dashboard_security.py).
+- **SQL injection in dashboard signup** — fully protected by parameterised queries. Verified in [tests/test_dashboard_security.py](../../tests/test_dashboard_security.py).
 - **XSS in dashboard rendering** — Jinja2 auto-escaping correctly handles `<script>` in titles and recommended actions.
 - **Password storage** — werkzeug hashes (`scrypt:` / `pbkdf2:` prefix), never plaintext.
 - **Session cookies** — `HttpOnly` flag set by Flask defaults.
@@ -329,52 +329,52 @@ Module-by-module coverage:
 
 | Module | Line | Branch |
 |---|---|---|
-| [grcx/audit/log.py](grcx/audit/log.py) | 100% | 100% |
-| [grcx/resolver/resolver.py](grcx/resolver/resolver.py) | 100% | 100% |
-| [grcx/sentinel/runner.py](grcx/sentinel/runner.py) | 100% | 98% |
-| [grcx/sentinel/regulatory/rss.py](grcx/sentinel/regulatory/rss.py) | 100% | 98% |
-| [grcx/sentinel/regulatory/imap_email.py](grcx/sentinel/regulatory/imap_email.py) | 98% | 97% |
-| [grcx/cli.py](grcx/cli.py) | 97% | 96% |
-| [dashboard/app.py](dashboard/app.py) | 96% | 94% |
+| [grcx/audit/log.py](../../grcx/audit/log.py) | 100% | 100% |
+| [grcx/resolver/resolver.py](../../grcx/resolver/resolver.py) | 100% | 100% |
+| [grcx/sentinel/runner.py](../../grcx/sentinel/runner.py) | 100% | 98% |
+| [grcx/sentinel/regulatory/rss.py](../../grcx/sentinel/regulatory/rss.py) | 100% | 98% |
+| [grcx/sentinel/regulatory/imap_email.py](../../grcx/sentinel/regulatory/imap_email.py) | 98% | 97% |
+| [grcx/cli.py](../../grcx/cli.py) | 97% | 96% |
+| [dashboard/app.py](../../dashboard/app.py) | 96% | 94% |
 
 ### Test file inventory
 
-- [tests/test_audit_log.py](tests/test_audit_log.py) — hash chain, tamper detection, cross-instance resume
-- [tests/test_audit_log_corruption.py](tests/test_audit_log_corruption.py) — empty file, corrupted last line, JSON decode errors
-- [tests/test_audit_log_hash_pin.py](tests/test_audit_log_hash_pin.py) — pins SHA-256 algorithm (mutation testing finding)
-- [tests/test_audit_chain_stress.py](tests/test_audit_chain_stress.py) — 1000-entry chains, unicode, complex nested detail
-- [tests/test_fingerprint.py](tests/test_fingerprint.py) — golden-value pin on `sha256(url+title)[:16]`
-- [tests/test_frameworks_yaml.py](tests/test_frameworks_yaml.py) — every framework yaml structurally valid
-- [tests/test_rss_parse.py](tests/test_rss_parse.py) — RSS 2.0 + Atom, malformed, missing fields
-- [tests/test_rss_dedup.py](tests/test_rss_dedup.py) — seen-state file, retry behaviour
-- [tests/test_email_parse.py](tests/test_email_parse.py) — HTML/plaintext extraction, skip patterns
-- [tests/test_email_helpers.py](tests/test_email_helpers.py) — header decoding, link extraction
-- [tests/test_imap_connection.py](tests/test_imap_connection.py) — IMAP4_SSL layer (login failure, search status, UID cap)
-- [tests/test_unicode_encoding.py](tests/test_unicode_encoding.py) — Unicode, MIME, NFC/NFD
-- [tests/test_malformed_feeds.py](tests/test_malformed_feeds.py) — XXE, BOM, broken anchors
-- [tests/test_resolver_pure.py](tests/test_resolver_pure.py) — framework loading, controls summary
-- [tests/test_resolver_routing.py](tests/test_resolver_routing.py) — Claude/Gemini/Ollama provider selection
-- [tests/test_resolver_analyse.py](tests/test_resolver_analyse.py) — end-to-end with mocked providers
-- [tests/test_resolver_claude_cli.py](tests/test_resolver_claude_cli.py) — new `claude-cli` subprocess branch
-- [tests/test_resolver_llm_weirdness.py](tests/test_resolver_llm_weirdness.py) — malformed LLM responses (8 findings here)
-- [tests/test_resolver_prompt_injection.py](tests/test_resolver_prompt_injection.py) — adversarial regulator content
-- [tests/test_backfill_titles.py](tests/test_backfill_titles.py) — CLI hash chain rebuild
-- [tests/test_runner.py](tests/test_runner.py) — main poll loop integration
-- [tests/test_cli.py](tests/test_cli.py) — `init`, `audit`, `watch` commands
-- [tests/test_cli_error_paths.py](tests/test_cli_error_paths.py) — error paths, env-var substitution
-- [tests/test_dashboard_load_data.py](tests/test_dashboard_load_data.py) — audit schema → UI aggregation
-- [tests/test_dashboard_auth.py](tests/test_dashboard_auth.py) — signup, sign-in, login-required
-- [tests/test_dashboard_security.py](tests/test_dashboard_security.py) — SQL/XSS protection, cookie flags
-- [tests/test_dashboard_edge_paths.py](tests/test_dashboard_edge_paths.py) — timestamps, SMTP, validation
-- [tests/test_concurrent_state.py](tests/test_concurrent_state.py) — multi-writer corruption, race conditions
-- [tests/test_hypothesis_properties.py](tests/test_hypothesis_properties.py) — property-based invariants
-- [tests/test_contract.py](tests/test_contract.py) — end-to-end runner → dashboard contract
-- [tests/test_live.py](tests/test_live.py) — real BOE + ESMA feeds (opt-in)
+- [tests/test_audit_log.py](../../tests/test_audit_log.py) — hash chain, tamper detection, cross-instance resume
+- [tests/test_audit_log_corruption.py](../../tests/test_audit_log_corruption.py) — empty file, corrupted last line, JSON decode errors
+- [tests/test_audit_log_hash_pin.py](../../tests/test_audit_log_hash_pin.py) — pins SHA-256 algorithm (mutation testing finding)
+- [tests/test_audit_chain_stress.py](../../tests/test_audit_chain_stress.py) — 1000-entry chains, unicode, complex nested detail
+- [tests/test_fingerprint.py](../../tests/test_fingerprint.py) — golden-value pin on `sha256(url+title)[:16]`
+- [tests/test_frameworks_yaml.py](../../tests/test_frameworks_yaml.py) — every framework yaml structurally valid
+- [tests/test_rss_parse.py](../../tests/test_rss_parse.py) — RSS 2.0 + Atom, malformed, missing fields
+- [tests/test_rss_dedup.py](../../tests/test_rss_dedup.py) — seen-state file, retry behaviour
+- [tests/test_email_parse.py](../../tests/test_email_parse.py) — HTML/plaintext extraction, skip patterns
+- [tests/test_email_helpers.py](../../tests/test_email_helpers.py) — header decoding, link extraction
+- [tests/test_imap_connection.py](../../tests/test_imap_connection.py) — IMAP4_SSL layer (login failure, search status, UID cap)
+- [tests/test_unicode_encoding.py](../../tests/test_unicode_encoding.py) — Unicode, MIME, NFC/NFD
+- [tests/test_malformed_feeds.py](../../tests/test_malformed_feeds.py) — XXE, BOM, broken anchors
+- [tests/test_resolver_pure.py](../../tests/test_resolver_pure.py) — framework loading, controls summary
+- [tests/test_resolver_routing.py](../../tests/test_resolver_routing.py) — Claude/Gemini/Ollama provider selection
+- [tests/test_resolver_analyse.py](../../tests/test_resolver_analyse.py) — end-to-end with mocked providers
+- [tests/test_resolver_claude_cli.py](../../tests/test_resolver_claude_cli.py) — new `claude-cli` subprocess branch
+- [tests/test_resolver_llm_weirdness.py](../../tests/test_resolver_llm_weirdness.py) — malformed LLM responses (8 findings here)
+- [tests/test_resolver_prompt_injection.py](../../tests/test_resolver_prompt_injection.py) — adversarial regulator content
+- [tests/test_backfill_titles.py](../../tests/test_backfill_titles.py) — CLI hash chain rebuild
+- [tests/test_runner.py](../../tests/test_runner.py) — main poll loop integration
+- [tests/test_cli.py](../../tests/test_cli.py) — `init`, `audit`, `watch` commands
+- [tests/test_cli_error_paths.py](../../tests/test_cli_error_paths.py) — error paths, env-var substitution
+- [tests/test_dashboard_load_data.py](../../tests/test_dashboard_load_data.py) — audit schema → UI aggregation
+- [tests/test_dashboard_auth.py](../../tests/test_dashboard_auth.py) — signup, sign-in, login-required
+- [tests/test_dashboard_security.py](../../tests/test_dashboard_security.py) — SQL/XSS protection, cookie flags
+- [tests/test_dashboard_edge_paths.py](../../tests/test_dashboard_edge_paths.py) — timestamps, SMTP, validation
+- [tests/test_concurrent_state.py](../../tests/test_concurrent_state.py) — multi-writer corruption, race conditions
+- [tests/test_hypothesis_properties.py](../../tests/test_hypothesis_properties.py) — property-based invariants
+- [tests/test_contract.py](../../tests/test_contract.py) — end-to-end runner → dashboard contract
+- [tests/test_live.py](../../tests/test_live.py) — real BOE + ESMA feeds (opt-in)
 
 ### Fixture data
 
-- [tests/conftest.py](tests/conftest.py) — shared fixtures and LLM mocking
-- [tests/fixtures/](tests/fixtures/) — RSS samples (BOE, ESMA, unicode, malformed), email samples (FCA HTML, MAS URL-anchor, unicode .eml, plaintext, nested-anchor edge cases)
+- [tests/conftest.py](../../tests/conftest.py) — shared fixtures and LLM mocking
+- [tests/fixtures/](../../tests/fixtures/) — RSS samples (BOE, ESMA, unicode, malformed), email samples (FCA HTML, MAS URL-anchor, unicode .eml, plaintext, nested-anchor edge cases)
 
 ---
 
